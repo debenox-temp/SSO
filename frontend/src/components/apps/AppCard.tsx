@@ -17,7 +17,14 @@ export function AppCard({ app, compact = false }: AppCardProps) {
     if (!ok) toast.error(`${app.name} has an invalid URL and cannot be launched.`)
   }
   return (
-    <div className={cn('group relative flex aspect-square animate-in flex-col items-center justify-center rounded-[var(--radius-card)] border bg-white p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md dark:bg-slate-900 dark:hover:border-slate-700', compact ? 'gap-3' : 'gap-4')}>
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={launch}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launch() } }}
+      aria-label={`Launch ${app.name}`}
+      className={cn('group relative flex aspect-square animate-in cursor-pointer flex-col items-center justify-center rounded-[var(--radius-card)] border bg-white p-5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:bg-slate-900 dark:hover:border-slate-700', compact ? 'gap-3' : 'gap-4')}
+    >
       {app.favoriteEligible && (
         <button
           type="button"
@@ -30,9 +37,7 @@ export function AppCard({ app, compact = false }: AppCardProps) {
         </button>
       )}
       <AppIcon icon={app.icon} name={app.name} size={compact ? 'md' : 'xl'} />
-      <button type="button" onClick={launch} className="flex w-full items-center justify-center focus-visible:rounded-md" aria-label={`Launch ${app.name}`}>
-        <span className="w-full truncate text-sm font-semibold">{app.name}</span>
-      </button>
+      <span className="w-full truncate text-sm font-semibold">{app.name}</span>
     </div>
   )
 }
