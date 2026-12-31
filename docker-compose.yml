@@ -1,0 +1,112 @@
+# Mosaic SSO App Launcher — production compose stack.
+#
+# Dedicated, fully independent infrastructure from Keycloak:
+#   - private Docker network (no public exposure for the database)
+#   - dedicated PostgreSQL with a least-privilege application user
+#   - named volume for durable data
+#
+# Required secrets (set in .env or Dokploy secrets — never committed):
+#   POSTGRES_PASSWORD  (superuser, internal/admin only)
+#   DB_PASSWORD        (application user, non-superuser)
+#
+# For Dokploy: create a "Compose" application pointing at this file and set the
+# environment variables under the application settings. Route the launcher
+# domain to the `frontend` service (port 8080). Do NOT give the `db` service a
+# public domain or port mapping.
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sso_launcher_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME:-sso_launcher}
+      # Used by db/init/01-create-app-user.sh to provision the least-privilege role.
+      SSO_LAUNCHER_DB_USER: ${DB_USER:-sso_launcher_user}
+      SSO_LAUNCHER_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    volumes:
+      - sso-launcher-db:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    # Sensible, conservative tuning for a small internal catalog.
+    command:
+      - postgres
+      - -c
+      - max_connections=100
+      - -c
+      - shared_buffers=128MB
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sso_launcher_user} -d ${DB_NAME:-sso_launcher}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    # No `ports` and no public exposure — reachable only on the private network.
+    networks: [sso-launcher]
+
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-sso_launcher}
+      DB_USER: ${DB_USER:-sso_launcher_user}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_IDLE_TIMEOUT_MS: ${DB_IDLE_TIMEOUT_MS:-10000}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-5000}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:?KEYCLOAK_URL is required}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:?KEYCLOAK_REALM is required}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-mosaic-launcher}
+      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      ROLE_ADMIN: ${ROLE_ADMIN:-launcher-admin}
+      ROLE_MANAGER: ${ROLE_MANAGER:-launcher-manager}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [sso-launcher]
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+      args:
+        VITE_APP_NAME: ${VITE_APP_NAME:-Mosaic}
+        VITE_APP_URL: ${VITE_APP_URL:?VITE_APP_URL is required}
+        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_AUTH_MODE: ${VITE_AUTH_MODE:-keycloak}
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:?VITE_KEYCLOAK_URL is required}
+        VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:?VITE_KEYCLOAK_REALM is required}
+        VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-mosaic-launcher}
+        VITE_ROLE_ADMIN: ${VITE_ROLE_ADMIN:-launcher-admin}
+        VITE_ROLE_MANAGER: ${VITE_ROLE_MANAGER:-launcher-manager}
+        VITE_ROLE_USER: ${VITE_ROLE_USER:-launcher-user}
+    restart: unless-stopped
+    environment:
+      MOSAIC_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL}
+      MOSAIC_CSP_CONNECT_SRC: ${MOSAIC_CSP_CONNECT_SRC:-}
+    expose:
+      - "8080"
+    # For local development only, uncomment to reach the launcher at
+    # http://localhost:8080 (Dokploy/Traefik routes the domain instead):
+    # ports:
+    #   - "8080:8080"
+    depends_on:
+      api:
+        condition: service_started
+    networks: [sso-launcher]
+
+volumes:
+  sso-launcher-db:
+
+networks:
+  sso-launcher:
+    driver: bridge
