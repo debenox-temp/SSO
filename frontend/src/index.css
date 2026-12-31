@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Mosaic brand palette */
+  --color-brand-50: #E6F4FA;
+  --color-brand-100: #CCE9F5;
+  --color-brand-200: #99D3EB;
+  --color-brand-300: #66BCE0;
+  --color-brand-400: #33A6D6;
+  --color-brand-500: #00A0D2;
+  --color-brand-600: #0073AA;
+  --color-brand-700: #005E8B;
+  --color-brand-800: #00496C;
+  --color-brand-900: #00344D;
+
+  --color-canvas: #F0F0F1;
+  --color-ink: #191E23;
+
+  --radius-card: 0.875rem;
+}
+
+@layer base {
+  :root { color-scheme: light; }
+  .dark { color-scheme: dark; }
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-canvas text-ink antialiased dark:bg-ink dark:text-slate-100;
+    font-family: var(--font-sans);
+  }
+  * { @apply border-slate-200 dark:border-slate-800; }
+  :focus-visible { @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-950; }
+}
+
+@keyframes fade-in-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-in { animation: fade-in-up 0.22s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .animate-in { animation: none; } }
