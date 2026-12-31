@@ -1,16 +1,9 @@
 import { config } from './config.js'
 
-// Mock directory used in preview mode so assignment can be demonstrated end-to-end.
-export const previewUsers = [
-  { id: 'preview-admin-0001', username: 'avery.chen', email: 'avery.chen@example.com', fullName: 'Avery Chen' },
-  { id: 'preview-manager-0002', username: 'jordan.patel', email: 'jordan.patel@example.com', fullName: 'Jordan Patel' },
-  { id: 'preview-user-0003', username: 'riley.novak', email: 'riley.novak@example.com', fullName: 'Riley Novak' },
-  { id: 'preview-user-0004', username: 'sam.okafor', email: 'sam.okafor@example.com', fullName: 'Sam Okafor' },
-  { id: 'preview-user-0005', username: 'mira.kovacs', email: 'mira.kovacs@example.com', fullName: 'Mira Kovacs' },
-]
-
+// Directory lookup is backed by Keycloak's Admin REST API through a dedicated,
+// least-privilege service account. Without that service account the directory
+// is simply empty and administrators assign applications by typing usernames.
 export async function listUsers() {
-  if (config.previewAuth) return previewUsers
   if (!config.keycloak.url || !config.keycloak.realm || !config.keycloak.adminClientId || !config.keycloak.adminClientSecret) return []
   try {
     const tokenUrl = `${config.keycloak.url}/realms/${config.keycloak.realm}/protocol/openid-connect/token`

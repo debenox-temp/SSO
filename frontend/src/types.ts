@@ -32,6 +32,8 @@ export interface UserSummary { id: string; username: string; email?: string; ful
 
 export interface Preferences { favorites: string[]; recents: { appId: string; at: string }[]; layout: 'grid' | 'list' }
 
+export interface Profile { picture: string | null }
+
 export interface UserProfile {
   id: string
   username: string

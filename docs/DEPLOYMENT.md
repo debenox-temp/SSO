@@ -75,7 +75,6 @@ Under the application's **Environment** settings, set every variable from `.env.
 - `CORS_ORIGINS=https://launcher.example.com`
 - `VITE_APP_URL=https://launcher.example.com`
 - `VITE_API_URL=/api`
-- `VITE_AUTH_MODE=keycloak`
 - `VITE_KEYCLOAK_URL=https://sso.example.com`
 - `VITE_KEYCLOAK_REALM=my-realm`
 - `VITE_KEYCLOAK_CLIENT_ID=mosaic-launcher`

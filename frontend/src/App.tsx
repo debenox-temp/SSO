@@ -6,6 +6,7 @@ import { RequireAuth, RequireRole } from '@/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
 import { api, setTokenGetter } from '@/lib/api'
 import { usePreferences } from '@/store/preferences'
+import { useProfile } from '@/store/profile'
 import { applyTheme, useTheme } from '@/store/theme'
 import { Dashboard } from '@/pages/Dashboard'
 import { Applications } from '@/pages/Applications'
@@ -22,8 +23,13 @@ import { AdminCategories } from '@/pages/admin/AdminCategories'
 function RuntimeEffects() {
   const { token, user, status } = useAuth()
   const theme = useTheme((s) => s.theme)
+  const loadProfile = useProfile((s) => s.load)
+  const resetProfile = useProfile((s) => s.reset)
   const hydrated = useRef(false)
   useEffect(() => { setTokenGetter(() => token) }, [token])
+  useEffect(() => {
+    if (status === 'authenticated' && user?.id) { void loadProfile() } else { resetProfile() }
+  }, [status, user?.id, loadProfile, resetProfile])
   useEffect(() => {
     applyTheme(theme)
     const mq = window.matchMedia('(prefers-color-scheme: dark)')

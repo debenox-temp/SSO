@@ -29,17 +29,13 @@ export async function verifyToken(token) {
   return payload
 }
 
-export function createAuthMiddleware() {
+export function createAuthMiddleware(verify = verifyToken) {
   return async (req, res, next) => {
     const header = req.headers.authorization ?? ''
     const token = header.startsWith('Bearer ') ? header.slice(7) : null
     if (!token) return res.status(401).json({ error: 'Missing bearer token' })
-    if (config.previewAuth) {
-      req.claims = { sub: 'preview-admin-0001', realm_access: { roles: ['launcher-admin', 'launcher-user'] } }
-      return next()
-    }
     try {
-      req.claims = await verifyToken(token)
+      req.claims = await verify(token)
       return next()
     } catch {
       return res.status(401).json({ error: 'Invalid or expired token' })
@@ -49,7 +45,6 @@ export function createAuthMiddleware() {
 
 export function requireRole(check) {
   return (req, res, next) => {
-    if (config.previewAuth) return next()
     if (!req.claims || !check(req.claims)) return res.status(403).json({ error: 'Insufficient role' })
     return next()
   }

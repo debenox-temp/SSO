@@ -68,6 +68,31 @@ ROLE_ADMIN=my-admin-role
 ROLE_MANAGER=my-manager-role
 ```
 
+## 4a. Create the initial super user (Samuel Akena)
+
+The launcher has no built-in user accounts — the Keycloak realm is the only identity source. To provision the single administrative account that owns the launcher:
+
+1. Realm → **Users → Add user** with these values:
+
+   | Field | Value |
+   |-------|-------|
+   | Username | `samuel.akena` |
+   | Email | `samuel.akena@debenox.com` |
+   | First name | Samuel |
+   | Last name | Akena |
+   | Email verified | **On** |
+   | Required user actions | `Update Password` |
+
+   > Setting `Update Password` as a required action forces Samuel to choose his own password on the **first login** instead of using a temporary one you set. You may still need to set a one-time temporary password on the **Credentials** tab (mark it "Temporary") so he can complete the first login; Keycloak will then prompt him to set a permanent password.
+
+2. **Credentials → Set password**: set a temporary password and tick **Temporary** = On.
+
+3. **Role mapping → Assign role** → assign the `launcher-admin` realm role (the super user). Optionally also assign `launcher-manager` and `launcher-user`; `launcher-admin` already implies full access.
+
+4. Click **Create**. Samuel will sign in at `https://launcher.example.com`, be redirected to Keycloak, set his password, and land in the launcher with full administration access.
+
+> You can create additional users the same way; only the `launcher-admin` role grants the Administration dashboard.
+
 ## 4b. Per-user application assignment (OPTIONAL)
 
 Mosaic supports a third visibility mode, **Specific users**, so an administrator can assign an application to a particular user's dashboard. The app is then visible only to users whose Keycloak `sub` claim (or `preferred_username`) is in the `assignedUsers` list.
@@ -86,7 +111,7 @@ To let administrators **browse and pick users** (instead of typing usernames by 
 
    The `mosaic-directory` client secret must stay server-side; it is never embedded in the browser bundle.
 
-If this client is not configured, assignment still works — administrators simply type the target user's **subject ID or username** into the "Assigned users" field. In the local preview mode a built-in mock directory is shown instead.
+If this client is not configured, assignment still works — administrators simply type the target user's **subject ID or username** into the "Assigned users" field.
 
 > Authorization note: the `/api/users` endpoint is restricted to `launcher-manager` / `launcher-admin`, and the backend independently enforces the role on every request (not just the UI).
 

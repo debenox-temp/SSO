@@ -35,3 +35,9 @@ export const preferencesSchema = z.object({
   recents: z.array(z.object({ appId: z.string().max(64), at: z.string() })).max(50),
   layout: z.enum(['grid', 'list']),
 })
+
+// Profile picture is stored as an image data URI (upload) or an https URL. An
+// empty string clears it. Capped so a single avatar fits the 200kb body limit.
+export const profileSchema = z.object({
+  picture: z.string().trim().max(150_000).refine((v) => v === '' || /^data:image\//.test(v) || /^https:\/\//.test(v), 'Picture must be empty, an https URL, or an image data URI').default(''),
+}).strict()

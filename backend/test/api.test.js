@@ -6,18 +6,21 @@ import path from 'node:path'
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'mosaic-api-'))
 process.env.DATA_DIR = tmp
-process.env.ALLOW_PREVIEW_AUTH = 'true'
 process.env.NODE_ENV = 'development'
 delete process.env.DATABASE_URL
 
 const { createStore } = await import('../src/store.js')
 const { createApp, isVisibleTo } = await import('../src/app.js')
 
+// Token verification is injected so the tests exercise routing and authorization
+// without a live Keycloak instance. Production always uses the real JWKS verifier.
+const fakeVerify = async () => ({ sub: 'test-admin', realm_access: { roles: ['launcher-admin', 'launcher-manager', 'launcher-user'] }, resource_access: {} })
+
 let server, base
 
 before(async () => {
   const store = await createStore()
-  const app = createApp(store)
+  const app = createApp(store, { verify: fakeVerify })
   server = app.listen(0)
   await new Promise((r) => server.once('listening', r))
   base = `http://127.0.0.1:${server.address().port}`
@@ -139,10 +142,24 @@ test('assigned visibility is user-specific', () => {
   assert.equal(isVisibleTo({ ...app, status: 'disabled' }, { sub: 'sub-1' }), false)
 })
 
-test('lists users for assignment in preview mode', async () => {
+test('user directory is empty without a Keycloak service account', async () => {
   const res = await fetch(`${base}/api/users`, { headers: authHeaders })
   assert.equal(res.status, 200)
-  const { users } = await res.json()
-  assert.equal(users.length, 5)
-  assert.ok(users.some((u) => u.id === 'preview-admin-0001'))
+  assert.deepEqual((await res.json()).users, [])
+})
+
+test('profile picture persists per user and rejects invalid values', async () => {
+  const save = await fetch(`${base}/api/profile`, { method: 'PUT', headers: authHeaders, body: JSON.stringify({ picture: 'data:image/png;base64,AAAA' }) })
+  assert.equal(save.status, 200)
+  assert.equal((await save.json()).profile.picture, 'data:image/png;base64,AAAA')
+
+  const get = await (await fetch(`${base}/api/profile`, { headers: authHeaders })).json()
+  assert.equal(get.profile.picture, 'data:image/png;base64,AAAA')
+
+  const bad = await fetch(`${base}/api/profile`, { method: 'PUT', headers: authHeaders, body: JSON.stringify({ picture: 'javascript:alert(1)' }) })
+  assert.equal(bad.status, 400)
+
+  const clear = await fetch(`${base}/api/profile`, { method: 'PUT', headers: authHeaders, body: JSON.stringify({ picture: '' }) })
+  assert.equal(clear.status, 200)
+  assert.equal((await clear.json()).profile.picture, null)
 })
