@@ -10,27 +10,26 @@ Mosaic is a production-oriented, Okta-inspired **enterprise application launcher
 - **Application launcher** — searchable grid, favorites, recently used, category browsing, light/dark theme, list/grid layouts.
 - **Application catalog** — two types (Type A = SSO via Keycloak; Type B = external link), visibility rules (roles/groups), tags, ordering.
 - **Administration** — role-gated dashboard for managing applications and categories (requires `launcher-admin` / `launcher-manager`).
-- **Backend API** — lightweight Node/Express service with PostgreSQL (or a JSON-file fallback for local preview) for the catalog and per-user preferences.
+- **Backend API** — lightweight Node/Express service with PostgreSQL (or a JSON-file fallback for local development) for the catalog, per-user preferences and profiles.
 - **Deployable** — multi-stage Docker builds, Nginx static serving with SPA fallback, security headers, health checks, Dokploy-ready.
 
-## Quick start (development preview)
+## Quick start
 
-No Keycloak required — Mosaic falls back to a clearly-labelled **preview identity** in development.
+Mosaic authenticates exclusively through Keycloak (Authorization Code + PKCE). Configure the `mosaic-launcher` client first — see [`docs/KEYCLOAK_SETUP.md`](docs/KEYCLOAK_SETUP.md) — then set the `VITE_KEYCLOAK_*` variables and start both services.
 
 ```bash
-# 1. Start the API (file-backed storage, preview auth allowed)
+# 1. Start the API (file-backed storage for local development)
 cd backend
-ALLOW_PREVIEW_AUTH=true DATA_DIR=/tmp/mosaic-data npm start
+DATA_DIR=/tmp/mosaic-data npm start
 
-# 2. Build + preview the SPA (in another terminal)
+# 2. Start the SPA dev server (point it at your realm)
 cd frontend
-VITE_AUTH_MODE=preview npm run build
-npm run preview
+VITE_KEYCLOAK_URL=https://sso.example.com VITE_KEYCLOAK_REALM=my-realm npm run dev
 ```
 
-Open http://localhost:4173. The preview persona (admin / manager / user) can be switched from the avatar menu.
+Open the URL printed by Vite (default `http://localhost:5173`). You will be redirected to Keycloak to sign in and returned to the dashboard.
 
-To connect a real Keycloak realm, see [`docs/KEYCLOAK_SETUP.md`](docs/KEYCLOAK_SETUP.md) and set the `VITE_KEYCLOAK_*` variables.
+For a full production-style stack (frontend + api + dedicated PostgreSQL), use `docker compose up` — see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Project layout
 

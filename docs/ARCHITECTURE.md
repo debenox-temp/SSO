@@ -23,7 +23,7 @@
    └───────────────────────────────┬──────────────────────────────┘
                                    │
                           ┌────────▼────────┐
-                          │   PostgreSQL    │  (or JSON file in dev/preview)
+                          │   PostgreSQL    │  (or JSON file in dev)
                           └─────────────────┘
 ```
 
@@ -45,9 +45,7 @@ Keycloak remains the **authoritative identity provider**. Mosaic is an OIDC *cli
 4. `extractProfile` maps `sub`, `preferred_username`, `name`, `email`, `picture`, `groups`, `realm_access.roles` and `resource_access.*.roles` into a typed `UserProfile`.
 5. Role checks (`launcher-admin`, `launcher-manager`) are computed from realm + client roles and drive navigation visibility and `RequireRole`.
 
-### Preview mode
-
-When `VITE_AUTH_MODE=preview` (or no `VITE_KEYCLOAK_URL` in dev), a **mock identity** is used with three personas (admin / manager / user). This is clearly labelled in the UI and is **not available in production** — the API refuses preview auth when `NODE_ENV=production`, and the frontend falls back to Keycloak whenever a `VITE_KEYCLOAK_URL` is present.
+There is no mock/preview identity — Keycloak is the only way to sign in. If the Keycloak configuration is missing or unreachable, the login screen shows a clear error instead of silently proceeding.
 
 ## Backend API
 
@@ -62,6 +60,7 @@ Express service (`backend/src`) exposing:
 - `DELETE /api/applications/:id` (admin only)
 - `GET/PUT /api/categories` (read / manager+)
 - `GET/PUT /api/preferences` (keyed by Keycloak `sub`)
+- `GET/PUT /api/profile` (per-user profile picture, keyed by Keycloak `sub`)
 
 Authorization is enforced **server-side**: the bearer token is verified against the realm JWKS (`jose`), audience checked, and `launcher-admin`/`launcher-manager` roles validated per route. The frontend only hides UI — it is never the security boundary.
 
@@ -73,7 +72,7 @@ Two interchangeable stores implement the same interface:
   non-superuser** database user with a pooled connection (`pg.Pool`, bounded by `DB_POOL_MAX`).
   Schema is applied by an idempotent migration runner (`backend/migrations/*.sql`, tracked in
   `schema_migrations`), and seed data is inserted only when the catalog is empty.
-- **FileStore** (JSON on disk) — zero-config local development / preview.
+- **FileStore** (JSON on disk) — zero-config local development.
 
 Production startup **refuses to run** without a database URL, `KEYCLOAK_URL`, `KEYCLOAK_REALM`,
 and `CORS_ORIGINS`.
@@ -83,6 +82,7 @@ and `CORS_ORIGINS`.
 - **Application** — id, name, description, url, icon, category, tags, type (`sso` | `external`), visibility (`everyone` | `restricted`), status, favoriteEligible, displayOrder, requiredRealmRoles, requiredClientRoles, requiredGroups, launchBehavior, timestamps.
 - **Category** — id, name, description, color, displayOrder.
 - **Preferences** — favorites[], recents[{appId, at}], layout (keyed by `sub`).
+- **Profile** — picture (data URI or https URL, keyed by `sub`; null clears it).
 
 ## Deployment
 

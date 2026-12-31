@@ -82,7 +82,6 @@ services:
         VITE_APP_NAME: ${VITE_APP_NAME:-Mosaic}
         VITE_APP_URL: ${VITE_APP_URL:?VITE_APP_URL is required}
         VITE_API_URL: ${VITE_API_URL:-/api}
-        VITE_AUTH_MODE: ${VITE_AUTH_MODE:-keycloak}
         VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:?VITE_KEYCLOAK_URL is required}
         VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:?VITE_KEYCLOAK_REALM is required}
         VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-mosaic-launcher}

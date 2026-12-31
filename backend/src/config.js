@@ -43,7 +43,6 @@ export const config = {
     admin: required('ROLE_ADMIN', 'launcher-admin').split(',').map((s) => s.trim()),
     manager: required('ROLE_MANAGER', 'launcher-manager').split(',').map((s) => s.trim()),
   },
-  previewAuth: required('ALLOW_PREVIEW_AUTH', 'false') === 'true' && required('NODE_ENV', 'development') !== 'production',
 }
 
 export function assertProductionConfig() {

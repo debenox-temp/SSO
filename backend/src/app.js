@@ -3,7 +3,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { config } from './config.js'
 import { createAuthMiddleware, requireRole, isAdmin, isManager } from './auth.js'
-import { applicationSchema, categorySchema, preferencesSchema } from './validation.js'
+import { applicationSchema, categorySchema, preferencesSchema, profileSchema } from './validation.js'
 import { listUsers } from './users.js'
 
 export function isVisibleTo(app, claims) {
@@ -28,7 +28,7 @@ function parse(schema, body) {
   return { error: result.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; ') }
 }
 
-export function createApp(store) {
+export function createApp(store, { verify } = {}) {
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', 1)
@@ -49,21 +49,17 @@ export function createApp(store) {
     }
   })
 
-  const auth = createAuthMiddleware()
+  const auth = createAuthMiddleware(verify)
   const api = express.Router()
 
   api.get('/me', auth, (req, res) => {
-    res.json({ id: req.claims.sub, realmRoles: req.claims.realm_access?.roles ?? [], isAdmin: config.previewAuth ? true : isAdmin(req.claims), isManager: config.previewAuth ? true : isManager(req.claims) })
+    res.json({ id: req.claims.sub, realmRoles: req.claims.realm_access?.roles ?? [], isAdmin: isAdmin(req.claims), isManager: isManager(req.claims) })
   })
 
   api.get('/applications', auth, async (req, res, next) => {
     try {
       const all = await store.listApplications()
-      // In preview mode we return the full catalog and let the client apply
-      // visibility rules against the active (switchable) preview persona.
-      const visible = config.previewAuth
-        ? all
-        : (isManager(req.claims) && req.query.all === 'true' ? all : all.filter((a) => isVisibleTo(a, req.claims)))
+      const visible = isManager(req.claims) && req.query.all === 'true' ? all : all.filter((a) => isVisibleTo(a, req.claims))
       res.json({ applications: visible })
     } catch (err) { next(err) }
   })
@@ -121,6 +117,18 @@ export function createApp(store) {
       const { data, error } = parse(preferencesSchema, req.body)
       if (error) return res.status(400).json({ error })
       res.json({ preferences: await store.setPreferences(req.claims.sub, data) })
+    } catch (err) { next(err) }
+  })
+
+  api.get('/profile', auth, async (req, res, next) => {
+    try { res.json({ profile: await store.getProfile(req.claims.sub) }) } catch (err) { next(err) }
+  })
+
+  api.put('/profile', auth, async (req, res, next) => {
+    try {
+      const { data, error } = parse(profileSchema, req.body)
+      if (error) return res.status(400).json({ error })
+      res.json({ profile: await store.setProfile(req.claims.sub, data) })
     } catch (err) { next(err) }
   })
 

@@ -1,10 +1,7 @@
-export type AuthMode = 'keycloak' | 'preview'
-
 export interface AppConfig {
   appName: string
   appUrl: string
   apiUrl: string
-  authMode: AuthMode
   keycloak: { url: string; realm: string; clientId: string }
   roles: { admin: string[]; manager: string[]; user: string[] }
 }
@@ -17,10 +14,6 @@ export const config: AppConfig = {
   appName: import.meta.env.VITE_APP_NAME || 'Mosaic',
   appUrl: (import.meta.env.VITE_APP_URL || window.location.origin).replace(/\/$/, ''),
   apiUrl: (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, ''),
-  authMode:
-    import.meta.env.VITE_AUTH_MODE === 'preview' || (!import.meta.env.VITE_KEYCLOAK_URL && import.meta.env.DEV)
-      ? 'preview'
-      : 'keycloak',
   keycloak: {
     url: (import.meta.env.VITE_KEYCLOAK_URL || '').replace(/\/$/, ''),
     realm: import.meta.env.VITE_KEYCLOAK_REALM || '',
@@ -35,13 +28,11 @@ export const config: AppConfig = {
 
 export function validateConfig(): string[] {
   const errors: string[] = []
-  if (config.authMode === 'keycloak') {
-    if (!config.keycloak.url) errors.push('VITE_KEYCLOAK_URL is required')
-    if (!config.keycloak.realm) errors.push('VITE_KEYCLOAK_REALM is required')
-    if (!config.keycloak.clientId) errors.push('VITE_KEYCLOAK_CLIENT_ID is required')
-    if (config.keycloak.url && !/^https:\/\//.test(config.keycloak.url) && !import.meta.env.DEV)
-      errors.push('VITE_KEYCLOAK_URL must use https in production')
-  }
+  if (!config.keycloak.url) errors.push('VITE_KEYCLOAK_URL is required')
+  if (!config.keycloak.realm) errors.push('VITE_KEYCLOAK_REALM is required')
+  if (!config.keycloak.clientId) errors.push('VITE_KEYCLOAK_CLIENT_ID is required')
+  if (config.keycloak.url && !/^https:\/\//.test(config.keycloak.url) && !import.meta.env.DEV)
+    errors.push('VITE_KEYCLOAK_URL must use https in production')
   if (!/^https?:\/\//.test(config.appUrl)) errors.push('VITE_APP_URL must be an absolute URL')
   return errors
 }

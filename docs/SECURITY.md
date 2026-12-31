@@ -34,7 +34,7 @@
 2. **XSS would expose in-memory tokens.** The strict CSP (`script-src 'self'`, `'unsafe-inline'` only for styles) mitigates this, but any future third-party script dependency increases exposure.
 3. **Keycloak token claims.** Group/role claim names depend on your realm mappers (groups claim, realm/client roles, and possibly `full group path`). Review `docs/KEYCLOAK_SETUP.md`.
 4. **Postgres credentials** are supplied via `DB_PASSWORD` / `DATABASE_URL`; rotate the example password and use a secret manager (e.g. Dokploy secrets) in production. The application user is non-superuser and the database is on a private network only.
-5. **Preview auth** is a development-only escape hatch, gated behind `ALLOW_PREVIEW_AUTH=true` and **rejected when `NODE_ENV=production`**. Never enable it in production.
+5. **No preview/mock auth.** There is no development identity or `ALLOW_PREVIEW_AUTH` escape hatch — every request is authenticated against Keycloak's JWKS. The token verifier is injectable only for automated tests (and never exposed via configuration or the network).
 
 ## Dependency checks
 

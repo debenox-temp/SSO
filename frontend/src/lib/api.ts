@@ -1,5 +1,5 @@
 import { config } from './config'
-import type { Application, ApplicationInput, Category, Preferences, UserSummary } from '@/types'
+import type { Application, ApplicationInput, Category, Preferences, Profile, UserSummary } from '@/types'
 
 export class ApiError extends Error {
   status: number
@@ -14,7 +14,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body) headers.set('Content-Type', 'application/json')
   const token = getToken()
-  headers.set('Authorization', `Bearer ${token ?? 'preview'}`)
+  if (token) headers.set('Authorization', `Bearer ${token}`)
   let res: Response
   try {
     res = await fetch(`${config.apiUrl}${path}`, { ...init, headers })
@@ -40,4 +40,6 @@ export const api = {
   listUsers: () => request<{ users: UserSummary[] }>('/users').then((r) => r.users),
   getPreferences: () => request<{ preferences: Preferences }>('/preferences').then((r) => r.preferences),
   savePreferences: (prefs: Preferences) => request<{ preferences: Preferences }>('/preferences', { method: 'PUT', body: JSON.stringify(prefs) }).then((r) => r.preferences),
+  getProfile: () => request<{ profile: Profile }>('/profile').then((r) => r.profile),
+  saveProfile: (profile: Profile) => request<{ profile: Profile }>('/profile', { method: 'PUT', body: JSON.stringify(profile) }).then((r) => r.profile),
 }

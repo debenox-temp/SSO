@@ -44,6 +44,7 @@ export class FileStore {
         applications: defaultApplications.map((a) => normalizeApp(a, { id: a.id })),
         categories: defaultCategories,
         preferences: {},
+        profiles: {},
       }
       await this.#persist()
     }
@@ -86,6 +87,12 @@ export class FileStore {
     this.data.preferences[userId] = prefs
     await this.#persist()
     return prefs
+  }
+  async getProfile(userId) { return this.data.profiles[userId] ?? { picture: null } }
+  async setProfile(userId, profile) {
+    this.data.profiles[userId] = { picture: profile.picture || null }
+    await this.#persist()
+    return this.data.profiles[userId]
   }
   async ping() { return true }
   async close() {}
@@ -178,6 +185,18 @@ export class PostgresStore {
       [userId, JSON.stringify(prefs.favorites), JSON.stringify(prefs.recents), prefs.layout],
     )
     return prefs
+  }
+  async getProfile(userId) {
+    const { rows } = await this.pool.query('SELECT picture FROM user_profiles WHERE user_id=$1', [userId])
+    return { picture: rows.length ? rows[0].picture : null }
+  }
+  async setProfile(userId, profile) {
+    await this.pool.query(
+      `INSERT INTO user_profiles (user_id, picture, updated_at) VALUES ($1,$2,NOW())
+       ON CONFLICT (user_id) DO UPDATE SET picture=$2, updated_at=NOW()`,
+      [userId, profile.picture || null],
+    )
+    return { picture: profile.picture || null }
   }
   async ping() {
     await this.pool.query('SELECT 1')
