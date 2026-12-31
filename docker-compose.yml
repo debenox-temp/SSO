@@ -19,7 +19,7 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-sso_launcher_admin}
+      POSTGRES_USER: ${POSTGRES_USER:-mosaic_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${DB_NAME:-sso_launcher}
       # Used by db/init/01-create-app-user.sh to provision the least-privilege role.
@@ -56,8 +56,8 @@ services:
       PORT: 8080
       DB_HOST: db
       DB_PORT: "5432"
-      DB_NAME: ${DB_NAME:-sso_launcher}
-      DB_USER: ${DB_USER:-sso_launcher_user}
+      DB_NAME: ${DB_NAME:-mosaic_db}
+      DB_USER: ${DB_USER:-mosaic_user}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       DB_POOL_MAX: ${DB_POOL_MAX:-10}
       DB_IDLE_TIMEOUT_MS: ${DB_IDLE_TIMEOUT_MS:-10000}
